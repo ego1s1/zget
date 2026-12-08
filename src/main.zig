@@ -8,15 +8,25 @@ const crawl = @import("crawl.zig").crawl;
 pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;
     const io = init.io;
-    const now = std.Io.Timestamp.now(io, .real);
-    // initialise http client
+
+    // Timestamp is required by std.http.Client for TLS/certificate handling.
+    const now = Io.Timestamp.now(io, .real);
+
+    // Initialize HTTP client with allocator, IO backend, and current time.
     var client: http.Client = .{ .allocator = gpa, .io = io, .now = now };
     defer client.deinit();
-    try client.ca_bundle.rescan(gpa, io, now);
+
+    // Refresh system CA bundle; log but do not hard-fail if unavailable.
+    client.ca_bundle.rescan(gpa, io, now) catch |err| {
+        std.log.warn("CA bundle rescan failed: {s}", .{@errorName(err)});
+    };
+
     var stdout_buffer: [4096]u8 = undefined;
     var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
     const stdout = &stdout_file_writer.interface;
 
-    try crawl("https://www.nokia.com/bell-labs/about/dennis-m-ritchie/", gpa, &client, stdout);
-    try stdout.flush(); // Always flush buffered stdout before exiting
+    try crawl("https://www.wingram.org", gpa, &client, stdout);
+
+    // Flush buffered stdout once at the end of main.
+    try stdout.flush();
 }
