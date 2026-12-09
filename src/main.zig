@@ -25,8 +25,6 @@ pub fn main(init: std.process.Init) !void {
     var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
     const stdout = &stdout_file_writer.interface;
 
-    try crawl("https://www.wingram.org", gpa, &client, stdout);
-
-    // Flush buffered stdout once at the end of main.
-    try stdout.flush();
+    // recursive crawl
+    try crawl("https://www.wingram.org", 0, gpa, &client, stdout);
 }
